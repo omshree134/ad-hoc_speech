@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Ad-Hoc Microphone Array</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://unpkg.com/wavesurfer.js@7"></script>
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-content">
+            <h1><span class="material-symbols-outlined">graphic_eq</span> Live Ad-Hoc Array</h1>
+            <p>Record simultaneously from multiple hardware microphones, then synchronize &amp; beamform.</p>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <button id="simulateBtn" class="fab" style="background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);">
+                <span class="material-symbols-outlined">science</span> Run Simulation
+            </button>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Welcome Screen -->
+        <div id="empty-state" class="card" style="text-align: center; padding: 3rem 2rem;">
+            <span class="material-symbols-outlined" style="font-size: 5rem; color: var(--md-sys-color-primary);">settings_voice</span>
+            <h2 style="font-size: 1.6rem; margin: 1rem 0 0.5rem;">Ad-Hoc Microphone Array Prototype</h2>
+            <p style="opacity: 0.7; max-width: 550px; margin: 0 auto 1.5rem;">
+                This system records from your laptop mic and earbuds simultaneously using Python,
+                then synchronizes them with GCC-PHAT and beamforms the result.
+            </p>
+            <div style="display: flex; justify-content: center; gap: 2rem; margin-bottom: 2rem; opacity: 0.6;">
+                <div><span class="material-symbols-outlined" style="font-size: 2.5rem;">smartphone</span><p style="font-size:0.85rem;">Independent Clocks</p></div>
+                <div><span class="material-symbols-outlined" style="font-size: 2.5rem;">sync_problem</span><p style="font-size:0.85rem;">Temporal Drift</p></div>
+                <div><span class="material-symbols-outlined" style="font-size: 2.5rem;">auto_fix_high</span><p style="font-size:0.85rem;">Beamforming</p></div>
+            </div>
+            <button id="loadDevicesBtn" class="fab" style="margin: 0 auto;">
+                <span class="material-symbols-outlined">search</span> Detect Audio Devices (for Live Recording)
+            </button>
+        </div>
+
+        <!-- Device Selection -->
+        <div id="device-panel" class="card hidden">
+            <div class="card-header">
+                <h2><span class="material-symbols-outlined">mic</span> Select Microphones</h2>
+                <p style="opacity:0.7;">Pick at least 2 devices to form the array.</p>
+            </div>
+            <div id="device-list" style="margin: 1rem 0; padding: 1rem; background: rgba(0,0,0,0.04); border-radius: 12px;"></div>
+            <button id="recordBtn" class="fab" style="background:#c62828; width:100%;">
+                <span class="material-symbols-outlined">radio_button_checked</span> Start Recording
+            </button>
+        </div>
+
+        <!-- Recording Indicator -->
+        <div id="recording-indicator" class="card hidden" style="text-align: center; border: 2px solid #c62828; padding: 2rem;">
+            <span class="material-symbols-outlined recording-pulse" style="font-size: 4rem; color: #c62828;">radio_button_checked</span>
+            <h2 style="margin: 1rem 0 0.5rem;">Recording from all devices...</h2>
+            <p style="opacity: 0.7;">Speak now. Click Stop when done.</p>
+            <button id="stopBtn" class="fab" style="margin: 1.5rem auto 0; background:#c62828;">
+                <span class="material-symbols-outlined">stop_circle</span> Stop &amp; Process
+            </button>
+        </div>
+
+        <!-- Loader -->
+        <div id="loader" class="loader hidden">
+            <div class="spinner"></div>
+            <p id="loader-text" style="font-weight:600; font-size:1.1rem; margin-top:1rem;">Processing...</p>
+        </div>
+
+        <!-- Results -->
+        <div id="results" class="hidden">
+            <section class="microphones-grid" id="mic-cards-container"></section>
+            <section class="output-section">
+                <div class="card enhanced-card">
+                    <div class="card-header">
+                        <h2><span class="material-symbols-outlined">auto_awesome</span> Enhanced Output</h2>
+                        <p>Signals aligned via GCC-PHAT &amp; beamformed (Delay-and-Sum)</p>
+                    </div>
+                    <div id="waveform-enhanced" class="waveform enhanced-waveform"></div>
+                    <div class="controls center-controls">
+                        <button class="icon-btn primary-play" id="play-enhanced">
+                            <span class="material-symbols-outlined">play_circle</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <style>
+        @keyframes pulse { 0%{transform:scale(1);opacity:1} 50%{transform:scale(1.15);opacity:0.7} 100%{transform:scale(1);opacity:1} }
+        .recording-pulse { animation: pulse 1s ease-in-out infinite; }
+    </style>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>

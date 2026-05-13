@@ -1,0 +1,9 @@
+numpy
+scipy
+librosa
+soundfile
+sounddevice
+pyaudio
+pyttsx3
+flask
+flask-cors
