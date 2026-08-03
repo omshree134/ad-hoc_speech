@@ -3,97 +3,207 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Live Ad-Hoc Microphone Array</title>
+    <title>Ad-Hoc Speech Processing &amp; Beamforming Studio</title>
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/style.css">
     <script src="https://unpkg.com/wavesurfer.js@7"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <header class="app-header">
-        <div class="header-content">
-            <h1><span class="material-symbols-outlined">graphic_eq</span> Live Ad-Hoc Array</h1>
-            <p>Record simultaneously from multiple hardware microphones, then synchronize &amp; beamform.</p>
-        </div>
-        <div style="display:flex; gap:10px;">
-            <button id="simulateBtn" class="fab" style="background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);">
-                <span class="material-symbols-outlined">science</span> Run Simulation
-            </button>
+        <div class="header-inner">
+            <div class="header-brand">
+                <span class="material-symbols-outlined brand-icon">graphic_eq</span>
+                <div>
+                    <h1>Ad-Hoc Speech Studio</h1>
+                    <p>GCC-PHAT Synchronization, Beamforming &amp; Acoular 2D Mapping</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <span class="badge" style="background: rgba(0, 229, 255, 0.1); border-color: rgba(0, 229, 255, 0.2);">16 kHz | Float32</span>
+                <button id="navBackBtn" class="btn btn-back hidden">
+                    <span class="material-symbols-outlined">arrow_back</span> Selection
+                </button>
+                <button id="simulateBtn" class="btn btn-secondary">
+                    <span class="material-symbols-outlined">science</span> Run Simulation
+                </button>
+            </div>
         </div>
     </header>
 
     <main class="container">
 
-        <!-- Welcome Screen -->
-        <div id="empty-state" class="card" style="text-align: center; padding: 3rem 2rem;">
-            <span class="material-symbols-outlined" style="font-size: 5rem; color: var(--md-sys-color-primary);">settings_voice</span>
-            <h2 style="font-size: 1.6rem; margin: 1rem 0 0.5rem;">Ad-Hoc Microphone Array Prototype</h2>
-            <p style="opacity: 0.7; max-width: 550px; margin: 0 auto 1.5rem;">
-                This system records from your laptop mic and earbuds simultaneously using Python,
-                then synchronizes them with GCC-PHAT and beamforms the result.
-            </p>
-            <div style="display: flex; justify-content: center; gap: 2rem; margin-bottom: 2rem; opacity: 0.6;">
-                <div><span class="material-symbols-outlined" style="font-size: 2.5rem;">smartphone</span><p style="font-size:0.85rem;">Independent Clocks</p></div>
-                <div><span class="material-symbols-outlined" style="font-size: 2.5rem;">sync_problem</span><p style="font-size:0.85rem;">Temporal Drift</p></div>
-                <div><span class="material-symbols-outlined" style="font-size: 2.5rem;">auto_fix_high</span><p style="font-size:0.85rem;">Beamforming</p></div>
+        <!-- Welcome / Landing Screen -->
+        <div id="empty-state" class="card hero-card" style="text-align: center; padding: 4rem 2rem;">
+            <div class="hero-icon-container">
+                <span class="material-symbols-outlined hero-icon">settings_voice</span>
             </div>
-            <button id="loadDevicesBtn" class="fab" style="margin: 0 auto;">
-                <span class="material-symbols-outlined">search</span> Detect Audio Devices (for Live Recording)
+            <h2 style="font-size: 2.2rem; margin-bottom: 0.85rem; font-weight: 800;">Ad-Hoc Microphone Array Studio</h2>
+            <p style="color: var(--text-muted); max-width: 640px; margin: 0 auto 2.5rem; line-height: 1.6; font-size: 1.05rem;">
+                Capture speech simultaneously from built-in microphones, USB devices, or wireless headsets. 
+                Our pipeline phase-aligns signals with GCC-PHAT, cancels ambient noise via Delay-and-Sum beamforming, and plots 2D spatial acoustic heatmaps with Acoular.
+            </p>
+            <div class="hero-stats">
+                <div class="hero-stat-card"><span class="material-symbols-outlined">devices</span><p class="stat-title">Multi-Hardware</p><p class="stat-desc">Parallel Capture</p></div>
+                <div class="hero-stat-card"><span class="material-symbols-outlined">sync</span><p class="stat-title">GCC-PHAT</p><p class="stat-desc">Phase Alignment</p></div>
+                <div class="hero-stat-card"><span class="material-symbols-outlined">auto_awesome</span><p class="stat-title">Beamformer</p><p class="stat-desc">SNR Enhancement</p></div>
+                <div class="hero-stat-card"><span class="material-symbols-outlined">explore</span><p class="stat-title">Acoular 2D</p><p class="stat-desc">Source Heatmaps</p></div>
+            </div>
+            <button id="loadDevicesBtn" class="btn btn-primary" style="margin: 0 auto; padding: 1rem 2.5rem; font-size: 1.05rem;">
+                <span class="material-symbols-outlined">search</span> Detect Audio Input Devices
             </button>
         </div>
 
-        <!-- Device Selection -->
+        <!-- Device Selection Panel -->
         <div id="device-panel" class="card hidden">
             <div class="card-header">
-                <h2><span class="material-symbols-outlined">mic</span> Select Microphones</h2>
-                <p style="opacity:0.7;">Pick at least 2 devices to form the array.</p>
+                <h2><span class="material-symbols-outlined" style="color: var(--primary);">mic</span> Select Array Microphones</h2>
+                <span class="badge">Pick 2+ hardware devices</span>
             </div>
-            <div id="device-list" style="margin: 1rem 0; padding: 1rem; background: rgba(0,0,0,0.04); border-radius: 12px;"></div>
-            <button id="recordBtn" class="fab" style="background:#c62828; width:100%;">
-                <span class="material-symbols-outlined">radio_button_checked</span> Start Recording
+            <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem;">
+                Choose physical input microphones to include in your ad-hoc recording array.
+            </p>
+            <div id="device-list" style="margin-bottom: 1.75rem;"></div>
+            <div style="display: flex; gap: 1rem;">
+                <button id="backToWelcomeBtn" class="btn btn-secondary" style="flex: 1;">
+                    <span class="material-symbols-outlined">arrow_back</span> Back
+                </button>
+                <button id="recordBtn" class="btn btn-danger" style="flex: 2; font-size: 1.05rem; padding: 0.9rem;">
+                    <span class="material-symbols-outlined">radio_button_checked</span> Start Array Recording
+                </button>
+            </div>
+        </div>
+
+        <!-- Studio Live Recording Hub -->
+        <div id="recording-indicator" class="card recording-card hidden">
+            <div class="recording-header">
+                <div class="recording-status-badge">
+                    <span class="material-symbols-outlined recording-pulse" style="font-size: 1.8rem; color: var(--accent-red);">radio_button_checked</span>
+                    <span style="font-weight: 700; letter-spacing: 0.05em; color: var(--accent-red);">STUDIO RECORDING</span>
+                </div>
+                <div id="recording-timer" class="recording-timer">00:00.0</div>
+            </div>
+
+            <!-- Central Radial Wave Reactor -->
+            <div class="radial-reactor-container">
+                <canvas id="radialVisualizerCanvas" class="radial-canvas" width="220" height="220"></canvas>
+                <div class="radial-pulse-core">
+                    <span class="material-symbols-outlined" style="font-size: 3rem; color: var(--primary);">graphic_eq</span>
+                </div>
+            </div>
+
+            <p style="color: var(--text-muted); font-size: 0.95rem; margin: 1rem 0;">
+                Speak into your microphones. Real-time oscilloscopes for each active channel are rendering live below:
+            </p>
+
+            <!-- Live Multi-Mic Oscilloscope & VU Cards Grid -->
+            <div id="live-mics-container" class="live-mics-grid"></div>
+
+            <button id="stopBtn" class="btn btn-danger" style="margin-top: 1.5rem; padding: 1rem 3rem; font-size: 1.1rem;">
+                <span class="material-symbols-outlined">stop_circle</span> Stop &amp; Process Signals
             </button>
         </div>
 
-        <!-- Recording Indicator -->
-        <div id="recording-indicator" class="card hidden" style="text-align: center; border: 2px solid #c62828; padding: 2rem;">
-            <span class="material-symbols-outlined recording-pulse" style="font-size: 4rem; color: #c62828;">radio_button_checked</span>
-            <h2 style="margin: 1rem 0 0.5rem;">Recording from all devices...</h2>
-            <p style="opacity: 0.7;">Speak now. Click Stop when done.</p>
-            <button id="stopBtn" class="fab" style="margin: 1.5rem auto 0; background:#c62828;">
-                <span class="material-symbols-outlined">stop_circle</span> Stop &amp; Process
-            </button>
-        </div>
-
-        <!-- Loader -->
+        <!-- Loading State -->
         <div id="loader" class="loader hidden">
             <div class="spinner"></div>
-            <p id="loader-text" style="font-weight:600; font-size:1.1rem; margin-top:1rem;">Processing...</p>
+            <p id="loader-text" style="font-weight: 700; font-size: 1.2rem; color: var(--text-main);">Processing Signals...</p>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem;">Running GCC-PHAT time estimation, Delay-and-Sum beamforming &amp; Acoular 2D mapping</p>
         </div>
 
-        <!-- Results -->
+        <!-- Processing Results Studio -->
         <div id="results" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.75rem;">
+                <div>
+                    <h2 style="font-size: 1.6rem; font-weight: 800;">Processing Results &amp; Analytics</h2>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.2rem;">Multi-channel waveforms, frequency spectrum charts &amp; Acoular 2D source localization</p>
+                </div>
+                <button id="resetArrayBtn" class="btn btn-secondary">
+                    <span class="material-symbols-outlined">refresh</span> Record Again / Reset
+                </button>
+            </div>
+
+            <!-- Individual Mic Waveform Cards Grid -->
             <section class="microphones-grid" id="mic-cards-container"></section>
-            <section class="output-section">
+
+            <!-- Beamformed Output Card -->
+            <section class="output-section" style="margin-bottom: 2rem;">
                 <div class="card enhanced-card">
                     <div class="card-header">
-                        <h2><span class="material-symbols-outlined">auto_awesome</span> Enhanced Output</h2>
-                        <p>Signals aligned via GCC-PHAT &amp; beamformed (Delay-and-Sum)</p>
+                        <div>
+                            <h2 style="font-size: 1.4rem;"><span class="material-symbols-outlined" style="color: var(--primary);">auto_awesome</span> Beamformed Output</h2>
+                            <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.2rem;">
+                                Phase-aligned via GCC-PHAT &amp; averaged (Delay-and-Sum) for noise suppression
+                            </p>
+                        </div>
+                        <a id="downloadEnhancedBtn" href="/static/audio/enhanced_output.wav" download="enhanced_output.wav" class="btn btn-secondary" style="padding: 0.6rem 1.2rem; font-size: 0.9rem;">
+                            <span class="material-symbols-outlined">download</span> Download Enhanced WAV
+                        </a>
                     </div>
                     <div id="waveform-enhanced" class="waveform enhanced-waveform"></div>
-                    <div class="controls center-controls">
-                        <button class="icon-btn primary-play" id="play-enhanced">
+                    <div class="controls center-controls" style="margin-top: 1.25rem;">
+                        <button class="icon-btn primary-play" id="play-enhanced" title="Play / Pause Enhanced Audio">
                             <span class="material-symbols-outlined">play_circle</span>
                         </button>
                     </div>
                 </div>
             </section>
-        </div>
-    </main>
 
-    <style>
-        @keyframes pulse { 0%{transform:scale(1);opacity:1} 50%{transform:scale(1.15);opacity:0.7} 100%{transform:scale(1);opacity:1} }
-        .recording-pulse { animation: pulse 1s ease-in-out infinite; }
-    </style>
+            <!-- Frequency Power Spectrum & Delays Charts Section -->
+            <section class="analytics-section" style="margin-bottom: 2rem;">
+                <div class="charts-grid">
+                    <!-- Frequency Spectrum Chart -->
+                    <div class="card chart-card">
+                        <div class="card-header">
+                            <h3 style="font-size: 1.1rem; font-weight: 600; display:flex; align-items:center; gap:0.5rem;">
+                                <span class="material-symbols-outlined" style="color:var(--primary);">equalizer</span> FFT Frequency Spectrum Analysis
+                            </h3>
+                            <span class="badge">0 - 8 kHz</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="spectrumChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Channel Delays Bar Chart -->
+                    <div class="card chart-card">
+                        <div class="card-header">
+                            <h3 style="font-size: 1.1rem; font-weight: 600; display:flex; align-items:center; gap:0.5rem;">
+                                <span class="material-symbols-outlined" style="color:var(--accent-purple);">query_stats</span> Channel Delay Offsets
+                            </h3>
+                            <span class="badge" style="background:rgba(168,85,247,0.15); color:var(--accent-purple); border-color:rgba(168,85,247,0.3);">GCC-PHAT</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="delaysChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Acoular 2D Acoustic Heatmap Section -->
+            <section id="acoular-section" class="output-section hidden">
+                <div class="card" style="border: 1px solid rgba(168, 85, 247, 0.3); background: linear-gradient(135deg, rgba(22, 30, 49, 0.9) 0%, rgba(168, 85, 247, 0.05) 100%);">
+                    <div class="card-header">
+                        <div>
+                            <h2 style="font-size: 1.4rem;"><span class="material-symbols-outlined" style="color: var(--accent-purple);">explore</span> Acoular Spatial Sound Map (2D SPL)</h2>
+                            <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.2rem;">
+                                Calculated via Acoular cross-spectral matrix &amp; steering vectors (2 kHz band)
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 0.75rem;">
+                            <span id="acoularSplBadge" class="badge" style="background: rgba(168, 85, 247, 0.15); color: var(--accent-purple); border-color: rgba(168, 85, 247, 0.3); font-size: 0.9rem;">Peak: -- dB</span>
+                            <span id="acoularPosBadge" class="badge" style="font-size: 0.9rem;">Pos: (0.0, 0.0)m</span>
+                        </div>
+                    </div>
+                    <div style="text-align: center; margin-top: 1.25rem;">
+                        <img id="acoularHeatmapImg" src="" alt="Acoular Acoustic Heatmap" style="max-width: 100%; height: auto; border-radius: var(--radius-md); border: 1px solid var(--bg-card-border); box-shadow: var(--elevation-card);">
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </main>
 
     <script src="/static/app.js"></script>
 </body>

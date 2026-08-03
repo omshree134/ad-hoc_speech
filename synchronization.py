@@ -1,9 +1,9 @@
 import numpy as np
 
-def gcc_phat(sig, refsig, sr=16000):
+def gcc_phat(sig, refsig, sr=16000, max_delay_ms=100):
     """
-    Compute the Generalized Cross-Correlation with Phase Transform (GCC-PHAT)
-    to find the delay between two signals.
+    Compute Generalized Cross-Correlation with Phase Transform (GCC-PHAT)
+    to find the physical delay between two signals, bounded within a plausible delay range.
     """
     n = len(sig) + len(refsig)
     
@@ -16,22 +16,59 @@ def gcc_phat(sig, refsig, sr=16000):
     # Compute cross-spectrum
     R = SIG * np.conj(REFSIG)
     
-    # Phase transform
-    cc = np.fft.irfft(R / np.abs(R), n=n)
+    # Phase transform with epsilon to prevent division by zero
+    denom = np.abs(R)
+    denom[denom < 1e-12] = 1e-12
+    cc = np.fft.irfft(R / denom, n=n)
     
-    # Find max cross-correlation
+    # Center cross-correlation around 0 delay
     max_shift = int(n / 2)
     cc = np.concatenate((cc[-max_shift:], cc[:max_shift+1]))
     
-    shift = np.argmax(np.abs(cc)) - max_shift
-    return shift
+    # Restrict search range to plausible acoustic physical limits (e.g. max_delay_ms)
+    max_delay_samples = int(sr * max_delay_ms / 1000)
+    
+    # Range of indices corresponding to [-max_delay_samples, +max_delay_samples]
+    center_idx = max_shift
+    start_search = max(0, center_idx - max_delay_samples)
+    end_search = min(len(cc), center_idx + max_delay_samples + 1)
+    
+    sub_cc = cc[start_search:end_search]
+    best_sub_idx = np.argmax(np.abs(sub_cc))
+    
+    # Convert index back to delay in samples
+    delay = (start_search + best_sub_idx) - center_idx
+    return delay
 
-def align_signals(signals):
+def shift_signal_linear(sig, delay):
+    """
+    Shifts signal linearly by 'delay' samples using zero-padding (avoids circular wrapping).
+    Positive delay: signal was delayed relative to reference, shift left (advance).
+    Negative delay: signal was earlier relative to reference, shift right (delay).
+    """
+    if delay == 0:
+        return sig.copy()
+    elif delay > 0:
+        # Signal arrived later; advance it by cutting front and padding end
+        if delay >= len(sig):
+            return np.zeros_like(sig)
+        return np.pad(sig[delay:], (0, delay), mode='constant')
+    else:
+        # Signal arrived earlier; delay it by padding front and cutting end
+        abs_delay = abs(delay)
+        if abs_delay >= len(sig):
+            return np.zeros_like(sig)
+        return np.pad(sig[:-abs_delay], (abs_delay, 0), mode='constant')
+
+def align_signals(signals, sr=16000, max_delay_ms=100):
     """
     Aligns a list of signals to the first signal (reference).
-    Returns the aligned signals and the calculated delays.
+    Returns the linearly aligned signals and the calculated delays.
     """
-    # Force all signals to be exactly the same length to avoid numpy array errors
+    if not signals:
+        return [], []
+
+    # Force all signals to equal length
     min_len = min(len(s) for s in signals)
     truncated_signals = [s[:min_len] for s in signals]
     
@@ -41,11 +78,12 @@ def align_signals(signals):
     
     for i in range(1, len(truncated_signals)):
         sig = truncated_signals[i]
-        delay = gcc_phat(sig, ref_sig)
-        delays.append(delay)
+        delay = gcc_phat(sig, ref_sig, sr=sr, max_delay_ms=max_delay_ms)
+        delays.append(int(delay))
         
-        # Shift the signal back by 'delay' to align with reference
-        aligned_sig = np.roll(sig, -delay)
+        # Linearly shift signal to align with reference
+        aligned_sig = shift_signal_linear(sig, delay)
         aligned_signals.append(aligned_sig)
         
     return aligned_signals, delays
+

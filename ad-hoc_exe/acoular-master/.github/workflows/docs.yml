@@ -1,0 +1,25 @@
+name: Docs Build & Deploy (dev)
+run-name: Build & Deploy docs → acoular/dev
+permissions:
+  contents: read
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+jobs:
+  docs:
+    uses: acoular/ci/.github/workflows/docs.yml@main
+    with:
+      deploy: true
+      package: acoular
+      version: dev
+      artifact_name: build-docs-dev
+      artifact_path: ./docs/_build/html
+      html_baseurl: "https://acoular.org/acoular/dev/"
+      docs_version_match: "dev"
+      min_version: v26.01
+      deploy_switcher: true
+    secrets:
+      website_gh_pages_token: ${{ secrets.WEBSITE_GH_PAGES_TOKEN }}
